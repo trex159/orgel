@@ -7,11 +7,29 @@ import {
 	formatNumber
 } from './search.js';
 /** Feste Reihenfolge der liturgischen Stellen. Sie ändert sich nie. */
-export const STELLEN = ['Eingang', 'Kyrie', 'Christusruf', 'Gloria', 'Zwischengesang', 'Halleluja', 'Christusruf', 'Credo', 'Fürbitten', 'Gabenbereitung', 'Sanctus', 'Ruf im Hochgebet', 'Agnus Dei', 'Kommunion', 'Danksagung', 'Segen', 'Schluss', ];
+export const STELLEN = [
+	{ id: 'eingang', name: 'Eingang', label: 'Eingang' },
+	{ id: 'kyrie', name: 'Kyrie', label: 'Kyrie' },
+	{ id: 'christusruf-1', name: 'Christusruf', label: 'Christusruf (1)' },
+	{ id: 'gloria', name: 'Gloria', label: 'Gloria' },
+	{ id: 'zwischengesang', name: 'Zwischengesang', label: 'Zwischengesang' },
+	{ id: 'halleluja', name: 'Halleluja', label: 'Halleluja' },
+	{ id: 'christusruf-2', name: 'Christusruf', label: 'Christusruf (2)' },
+	{ id: 'credo', name: 'Credo', label: 'Credo' },
+	{ id: 'fuerbitten', name: 'Fürbitten', label: 'Fürbitten' },
+	{ id: 'gabenbereitung', name: 'Gabenbereitung', label: 'Gabenbereitung' },
+	{ id: 'sanctus', name: 'Sanctus', label: 'Sanctus' },
+	{ id: 'ruf-im-hochgebet', name: 'Ruf im Hochgebet', label: 'Ruf im Hochgebet' },
+	{ id: 'agnus-dei', name: 'Agnus Dei', label: 'Agnus Dei' },
+	{ id: 'kommunion', name: 'Kommunion', label: 'Kommunion' },
+	{ id: 'danksagung', name: 'Danksagung', label: 'Danksagung' },
+	{ id: 'segen', name: 'Segen', label: 'Segen' },
+	{ id: 'schluss', name: 'Schluss', label: 'Schluss' },
+];
 const STORAGE_KEY = 'orgelplaner.plan.v1';
 export function defaultPlan() {
 	const stellen = {};
-	for (const name of STELLEN) stellen[name] = {
+	for (const { id } of STELLEN) stellen[id] = {
 		aktiv: true,
 		nr: null,
 		frei: false,
@@ -42,17 +60,17 @@ export function loadPlan(directory) {
 	if (typeof stored.titel === 'string') plan.titel = stored.titel.slice(0, 200);
 	if (typeof stored.hinweise === 'string') plan.hinweise = stored.hinweise;
 	plan.exportAlle = stored.exportAlle === true;
-	for (const name of STELLEN) {
-		const s = stored.stellen?.[name];
+	for (const stelle of STELLEN) {
+		const s = stored.stellen?.[stelle.id] ?? stored.stellen?.[stelle.name];
 		if (!s || typeof s !== 'object') continue;
-		plan.stellen[name].aktiv = s.aktiv !== false;
-		plan.stellen[name].frei = s.frei === true && (s.nr === null || s.nr === undefined);
+		plan.stellen[stelle.id].aktiv = s.aktiv !== false;
+		plan.stellen[stelle.id].frei = s.frei === true && (s.nr === null || s.nr === undefined);
 		if (s.nr !== null && s.nr !== undefined) {
 			const n = Number(s.nr);
 			if (Number.isFinite(n) && directory.byKey.has(numberKey(n))) {
-				plan.stellen[name].nr = n;
-				if (typeof s.strophen === 'string') plan.stellen[name].strophen = s.strophen.slice(0, 60);
-			} else notices.push(`Die gespeicherte Nummer ${s.nr} (${name}) gibt es im Verzeichnis nicht mehr und wurde entfernt.`);
+				plan.stellen[stelle.id].nr = n;
+				if (typeof s.strophen === 'string') plan.stellen[stelle.id].strophen = s.strophen.slice(0, 60);
+			} else notices.push(`Die gespeicherte Nummer ${s.nr} (${stelle.label}) gibt es im Verzeichnis nicht mehr und wurde entfernt.`);
 		}
 	}
 	return {
@@ -120,35 +138,35 @@ export function parseStrophen(raw) {
 }
 /** Stellen, deren Strophenangabe ungültig ist (für die Prüfung vor dem Export). */
 export function invalidStrophen(plan) {
-	return STELLEN.filter((n) => {
-		const st = plan.stellen[n];
+	return STELLEN.filter(({ id }) => {
+		const st = plan.stellen[id];
 		return st.aktiv && st.nr !== null && !parseStrophen(st.strophen).ok;
-	});
+	}).map(({ label }) => label);
 }
 
 function noteText(song, stelle) {
 	const n = formatNumber(song.nr);
-	return song.lied ? `Das Lied mit der Nummer ${n} (${stelle}) ist nicht spielbar.` : `Die Nummer ${n} (${stelle}) ist kein Lied und nicht spielbar.`;
+	return song.lied ? `Das Lied mit der Nummer ${n} (${stelle.label}) ist nicht spielbar.` : `Die Nummer ${n} (${stelle.label}) ist kein Lied und nicht spielbar.`;
 }
 /** Automatische Hinweise für aktive Stellen mit nicht spielbarem Lied. */
 export function unplayableNotes(plan, directory) {
 	const notes = [];
-	for (const name of STELLEN) {
-		if (!plan.stellen[name].aktiv) continue;
-		const song = songOf(plan, directory, name);
-		if (song && !song.playable) notes.push(noteText(song, name));
+	for (const stelle of STELLEN) {
+		if (!plan.stellen[stelle.id].aktiv) continue;
+		const song = songOf(plan, directory, stelle.id);
+		if (song && !song.playable) notes.push(noteText(song, stelle));
 	}
 	return notes;
 }
 /** Gemeinsames Datenmodell für PDF und PNG. */
 export function buildExportModel(plan, directory) {
 	const rows = [];
-	for (const name of STELLEN) {
-		const st = plan.stellen[name];
+	for (const stelle of STELLEN) {
+		const st = plan.stellen[stelle.id];
 		if (!st.aktiv && !plan.exportAlle) continue;
-		const song = st.aktiv ? songOf(plan, directory, name) : null;
+		const song = st.aktiv ? songOf(plan, directory, stelle.id) : null;
 		rows.push({
-			stelle: name,
+			stelle: stelle.name,
 			aktiv: st.aktiv,
 			frei: st.aktiv && st.frei === true && !song,
 			nr: song ? formatNumber(song.nr) : '',
