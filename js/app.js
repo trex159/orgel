@@ -62,9 +62,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
 	"'": '&#39;'
 } [c]));
 const idOf = (name) => S.foldText(name).replace(/\s+/g, '-');
+const labelOf = (id) => STELLEN.find((stelle) => stelle.id === id)?.label ?? id;
 const nrText = (song) => S.formatNumber(song.nr);
 const catText = (song) => song.kategorien.join(' · ');
-const activeStellen = () => STELLEN.filter((n) => app.plan.stellen[n].aktiv);
+const activeStellen = () => STELLEN.filter((stelle) => app.plan.stellen[stelle.id].aktiv);
 /* ================= Start ================= */
 async function init() {
 	try {
@@ -122,9 +123,9 @@ function syncInputs() {
 	$('#hinweise').value = app.plan.hinweise;
 	$('#export-alle').checked = app.plan.exportAlle;
 	$('#chooser').innerHTML = STELLEN.map(
-		(n) => `<label class="choice"><input type="checkbox" data-action="toggle" data-stelle="${esc(n)}"${
-        app.plan.stellen[n].aktiv ? ' checked' : ''
-      }><span>${esc(n)}</span></label>`).join('');
+		(stelle) => `<label class="choice"><input type="checkbox" data-action="toggle" data-stelle="${esc(stelle.id)}"${
+        app.plan.stellen[stelle.id].aktiv ? ' checked' : ''
+      }><span>${esc(stelle.label)}</span></label>`).join('');
 }
 
 function setupUi() {
@@ -328,28 +329,28 @@ function renderSlots() {
 			$('#stellen').innerHTML = `<li class="empty">Es ist keine Stelle ausgewählt. Setzen Sie oben bei mindestens einer Stelle einen Haken.</li>`;
 			return;
 		}
-		$('#stellen').innerHTML = active.map((name) => {
-			const st = app.plan.stellen[name];
-			const id = idOf(name);
-			const song = songOf(app.plan, app.dir, name);
+		$('#stellen').innerHTML = active.map((stelle) => {
+			const st = app.plan.stellen[stelle.id];
+			const id = idOf(stelle.id);
+			const song = songOf(app.plan, app.dir, stelle.id);
 			let body;
 			if (song) {
-				body = `<div class="song"><span class="nr">${esc(nrText(song))}</span><span class="titel">${esc(song.titel)}</span></div>` + (song.kategorien.length ? `<p class="kat">${esc(catText(song))}</p>` : '') + warnLine(song) + strophenField(name, st);
+				body = `<div class="song"><span class="nr">${esc(nrText(song))}</span><span class="titel">${esc(song.titel)}</span></div>` + (song.kategorien.length ? `<p class="kat">${esc(catText(song))}</p>` : '') + warnLine(song) + strophenField(stelle.id, st);
 			} else if (st.frei) {
 				body = `<p class="frei"><strong>Frei:</strong> Der Organist wählt, was gespielt wird.</p>`;
 			} else {
 				body = `<p class="empty">Noch kein Lied. Ziehen Sie ein Lied hierher oder tippen Sie auf „Lied wählen“.</p>`;
 			}
-			let actions = `<button type="button" class="btn btn-primary" data-action="choose" data-stelle="${esc(name)}" data-focus="choose-${id}">${
+			let actions = `<button type="button" class="btn btn-primary" data-action="choose" data-stelle="${esc(stelle.id)}" data-focus="choose-${id}">${
           song || st.frei ? 'Lied ändern' : 'Lied wählen'
         }</button>`;
-			actions += st.frei ? `<button type="button" class="btn" data-action="frei" data-stelle="${esc(name)}" data-focus="frei-${id}">Frei aufheben</button>` : `<button type="button" class="btn" data-action="frei" data-stelle="${esc(name)}" data-focus="frei-${id}">Frei</button>`;
-			if (song) actions += `<button type="button" class="btn" data-action="clear" data-stelle="${esc(name)}" data-focus="clear-${id}">Entfernen</button>`;
+			actions += st.frei ? `<button type="button" class="btn" data-action="frei" data-stelle="${esc(stelle.id)}" data-focus="frei-${id}">Frei aufheben</button>` : `<button type="button" class="btn" data-action="frei" data-stelle="${esc(stelle.id)}" data-focus="frei-${id}">Frei</button>`;
+			if (song) actions += `<button type="button" class="btn" data-action="clear" data-stelle="${esc(stelle.id)}" data-focus="clear-${id}">Entfernen</button>`;
 			if (song && !song.playable) {
-				actions += `<button type="button" class="btn" data-action="replace" data-stelle="${esc(name)}" data-focus="replace-${id}">Ersatz vorschlagen</button>`;
+				actions += `<button type="button" class="btn" data-action="replace" data-stelle="${esc(stelle.id)}" data-focus="replace-${id}">Ersatz vorschlagen</button>`;
 			}
-			return `<li class="stelle${app.target === name ? ' is-target' : ''}" data-drop="${esc(name)}">
-          <h3 class="stelle-name">${esc(name)}</h3>
+			return `<li class="stelle${app.target === stelle.id ? ' is-target' : ''}" data-drop="${esc(stelle.id)}">
+          <h3 class="stelle-name">${esc(stelle.label)}</h3>
           <div class="stelle-body">${body}<div class="actions">${actions}</div></div>
         </li>`;
 		}).join('');
@@ -399,13 +400,13 @@ function insertControls(song) {
 	if (app.target) {
 		return `<div class="insert"><button type="button" class="btn btn-primary" data-action="insert" data-stelle="${esc(app.target)}" data-key="${esc(
       song.key
-    )}">Bei „${esc(app.target)}“ einfügen</button></div>`;
+    )}">Bei „${esc(labelOf(app.target))}“ einfügen</button></div>`;
 	}
 	return `<div class="insert"><p class="insert-title">Einfügen bei:</p><ul class="chips">${active
-    .map((n) => {
-      const st = app.plan.stellen[n];
+    .map((stelle) => {
+      const st = app.plan.stellen[stelle.id];
       const filled = st.nr !== null || st.frei;
-      return `<li><button type="button" class="chip" data-action="insert" data-stelle="${esc(n)}" data-key="${esc(song.key)}">${esc(n)}${
+      return `<li><button type="button" class="chip" data-action="insert" data-stelle="${esc(stelle.id)}" data-key="${esc(song.key)}">${esc(stelle.label)}${
         filled ? ' <small>(ersetzen)</small>' : ''
       }</button></li>`;
     })
@@ -480,7 +481,7 @@ function replacementView(song) {
 
 function renderBanner() {
 	const t = app.target;
-	$('#target-banner').innerHTML = t ? `<div class="card target" role="status"><p><strong>Lied für „${esc(t)}“ wählen.</strong> Tippen Sie ein Lied an, es wird sofort eingefügt.</p><button type="button" class="btn" data-action="cancel-target">Abbrechen</button></div>` : '';
+	$('#target-banner').innerHTML = t ? `<div class="card target" role="status"><p><strong>Lied für „${esc(labelOf(t))}“ wählen.</strong> Tippen Sie ein Lied an, es wird sofort eingefügt.</p><button type="button" class="btn" data-action="cancel-target">Abbrechen</button></div>` : '';
 }
 
 function renderBrowser() {
