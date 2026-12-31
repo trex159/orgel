@@ -60,8 +60,17 @@ export function loadPlan(directory) {
 	if (typeof stored.titel === 'string') plan.titel = stored.titel.slice(0, 200);
 	if (typeof stored.hinweise === 'string') plan.hinweise = stored.hinweise;
 	plan.exportAlle = stored.exportAlle === true;
+	const handledLegacyNames = new Set();
 	for (const stelle of STELLEN) {
-		const s = stored.stellen?.[stelle.id] ?? stored.stellen?.[stelle.name];
+		const specific = stored.stellen?.[stelle.id];
+		const legacy = stored.stellen?.[stelle.name];
+		const legacyAlreadyHandled = handledLegacyNames.has(stelle.name);
+		const s = specific ?? (legacyAlreadyHandled ? null : legacy);
+		if (legacy) handledLegacyNames.add(stelle.name);
+		if (!specific && legacy && legacyAlreadyHandled) {
+			plan.stellen[stelle.id].aktiv = false;
+			continue;
+		}
 		if (!s || typeof s !== 'object') continue;
 		plan.stellen[stelle.id].aktiv = s.aktiv !== false;
 		plan.stellen[stelle.id].frei = s.frei === true && (s.nr === null || s.nr === undefined);
