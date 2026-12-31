@@ -74,7 +74,7 @@ Oben wechseln Sie zwischen **Liedplan erstellen** und **Liederliste**.
 **Liederliste:** Tabelle aller spielbaren Lieder mit Nummer, Titel und Kategorie. Filter nach Titel/Nummer und Kategorie, Sortierung nach Nummer, Titel (A bis Z) oder Kategorie, auf- oder absteigend (Auswahlfeld oder Klick auf die Spaltenüberschrift). „Angezeigte Liste als PDF speichern“ exportiert genau die Liste, die gerade zu sehen ist.
 
 **Liedplan erstellen:**
-1. Zuerst die Stellen auswählen, die im Gottesdienst vorkommen (die Reihenfolge bleibt immer fest).
+1. Zuerst die Stellen auswählen, die im Gottesdienst vorkommen. Auswahl und Liedkarten werden in der festgelegten Reihenfolge erzeugt; zweimal vorkommende Stellen wie „Christusruf“ haben eigene Karten.
 2. Lieder zuordnen: Am Computer ein Lied aus der Liste auf eine Stelle ziehen. Auf allen Geräten: bei der Stelle „Lied wählen“ tippen und dann ein Lied antippen (es wird sofort eingefügt), oder ein Lied antippen und danach die Stelle wählen.
 3. „Frei“ bei einer Stelle teilt dem Organisten mit, dass dort beliebig gespielt werden darf. Das erscheint im PDF und im Bild als „Frei (nach Wahl des Organisten)“.
 4. **Strophen (freiwillig):** Bei jedem Lied lässt sich eine Strophenangabe eintragen, als Bereich (`1-3`) oder Liste (`1+3+4`), auch gemischt (`1-2 + 4`). Erlaubt sind außerdem Komma, „und“ und „bis“. Die Eingabe wird vereinheitlicht (`1 - 3`, `1 + 3 + 4`) und steht im PDF und im Bild unter dem Titel. Bei einer ungültigen Angabe fragt die Anwendung vor dem Export nach. Wechselt man das Lied, wird die Angabe gelöscht.
